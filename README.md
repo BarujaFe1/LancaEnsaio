@@ -153,6 +153,14 @@ APK / EAS notes: see `COMO_GERAR_APK.md` and `DEPLOY_INSTRUCTIONS.md` in the rep
 
 ---
 
+## Verification status
+
+- **Manual QA:** scripted manual test flow in `TESTE_MANUAL_ATUALIZADO.md` (field-checked)
+- **Lint:** `npm run lint` (Expo lint) inside `mobile/`
+- **Automated tests:** none yet — the repo keeps the Expo template `test` script; a Jest smoke suite for the offline queue is on the roadmap
+
+---
+
 ## Roadmap
 
 - Harden web/native parity for demo reviewers
