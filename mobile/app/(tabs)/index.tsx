@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import {
   getConfig,
+  subscribeConfig,
   enviarAlerta,
   gerarIdRegistro,
   registrarNovaCidade,
@@ -74,6 +75,9 @@ export default function LaunchScreen() {
   useEffect(() => {
     carregarTudo(false);
     carregarFilaInicial();
+    const unsubConfig = subscribeConfig((freshConfig) => {
+      setConfig(freshConfig);
+    });
     const unsub = subscribeQueue((status) => {
       setFilaInfo(status);
       if (status.pendentes === 0 && !status.sincronizando) {
@@ -84,7 +88,10 @@ export default function LaunchScreen() {
         setSyncStatus('sincronizando');
       }
     });
-    return () => unsub();
+    return () => {
+      unsubConfig();
+      unsub();
+    };
   }, []);
 
   const handleTrocarTipo = async (novoTipo: 'IRMAOS' | 'IRMAS') => {

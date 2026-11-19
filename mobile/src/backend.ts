@@ -107,6 +107,28 @@ let cachedConfig: ConfigData = {
 
 let configFetchPromise: Promise<ConfigData> | null = null;
 
+type ConfigListener = (config: ConfigData) => void;
+const configListeners = new Set<ConfigListener>();
+
+export function subscribeConfig(listener: ConfigListener): () => void {
+  configListeners.add(listener);
+  return () => {
+    configListeners.delete(listener);
+  };
+}
+
+async function notifyConfigListeners() {
+  if (configListeners.size === 0) return;
+  const merged = await mergeCustomCities(cachedConfig);
+  configListeners.forEach((fn) => {
+    try {
+      fn(merged);
+    } catch (err) {
+      console.warn('Erro listener config:', err);
+    }
+  });
+}
+
 async function syncConfigFromRemote(): Promise<ConfigData> {
   if (isGoogleScript) {
     try {
@@ -119,6 +141,7 @@ async function syncConfigFromRemote(): Promise<ConfigData> {
           ministerios: data.ministerios?.length ? data.ministerios : DEMO_MINISTERIOS,
           cargosMusicais: data.cargosMusicais?.length ? data.cargosMusicais : DEMO_CARGOS,
         };
+        notifyConfigListeners();
         return cachedConfig;
       }
     } catch (err) {
@@ -129,6 +152,7 @@ async function syncConfigFromRemote(): Promise<ConfigData> {
       const res = await api.get('/config');
       if (res?.data) {
         cachedConfig = res.data;
+        notifyConfigListeners();
         return cachedConfig;
       }
     } catch (err) {
@@ -144,22 +168,7 @@ export function toAsciiJson(obj: unknown): string {
   );
 }
 
-export async function getConfig(forceRefresh = false): Promise<ConfigData> {
-  let base: ConfigData;
-  // Retorna instantâneo do cache para o usuário nunca esperar tela em branco
-  if (!forceRefresh) {
-    // Dispara sincronização silenciosa em background sem travar UI
-    if (!configFetchPromise) {
-      configFetchPromise = syncConfigFromRemote().finally(() => {
-        configFetchPromise = null;
-      });
-    }
-    base = cachedConfig;
-  } else {
-    base = await syncConfigFromRemote();
-  }
-
-  // Mescla cidades personalizadas cadastradas pelo usuário
+async function mergeCustomCities(base: ConfigData): Promise<ConfigData> {
   try {
     const custom = await getCustomCities();
     if (custom && custom.length > 0) {
@@ -181,8 +190,25 @@ export async function getConfig(forceRefresh = false): Promise<ConfigData> {
   } catch {
     // Fallback para as cidades base
   }
-
   return base;
+}
+
+export async function getConfig(forceRefresh = false): Promise<ConfigData> {
+  let base: ConfigData;
+  // Retorna instantâneo do cache para o usuário nunca esperar tela em branco
+  if (!forceRefresh) {
+    // Dispara sincronização silenciosa em background sem travar UI
+    if (!configFetchPromise) {
+      configFetchPromise = syncConfigFromRemote().finally(() => {
+        configFetchPromise = null;
+      });
+    }
+    base = cachedConfig;
+  } else {
+    base = await syncConfigFromRemote();
+  }
+
+  return mergeCustomCities(base);
 }
 
 export function gerarIdRegistro(tipo: 'IRMAOS' | 'IRMAS' | null, nomeLancador: string): string {
