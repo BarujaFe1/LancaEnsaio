@@ -8,8 +8,6 @@ import {
 } from './backend';
 
 const QUEUE_STORAGE_KEY = '@ensaio/offline_queue_v2';
-const API_URL = getApiUrl();
-const isGoogleScript = API_URL.includes('script.google.com');
 
 export type QueueItem = {
   id: string;

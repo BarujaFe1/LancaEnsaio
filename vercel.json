@@ -1,5 +1,5 @@
 {
-  "buildCommand": "cd mobile && npm install && npm run build:web",
+  "buildCommand": "cd mobile && npm install && EXPO_PUBLIC_API_URL=https://script.google.com/macros/s/AKfycbztvsKDAgCyppZXdFCSCZdkJM1glJ9wTENXMfIU70sk4aVKPKiC6oZFj7r3T6bjrsdP/exec npm run build:web",
   "outputDirectory": "mobile/dist",
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

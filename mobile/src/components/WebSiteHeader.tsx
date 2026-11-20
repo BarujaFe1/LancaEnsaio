@@ -22,13 +22,11 @@ function ExtLink({ href, label }: { href: string; label: string }) {
 }
 
 export function WebSiteHeader() {
-  if (Platform.OS !== 'web') return null;
-
   const [installPrompt, setInstallPrompt] = React.useState<any>(null);
   const [isStandalone, setIsStandalone] = React.useState(false);
 
   React.useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || Platform.OS !== 'web') return;
 
     if (
       window.matchMedia('(display-mode: standalone)').matches ||
@@ -45,6 +43,8 @@ export function WebSiteHeader() {
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
+
+  if (Platform.OS !== 'web') return null;
 
   const handleInstall = async () => {
     if (installPrompt) {

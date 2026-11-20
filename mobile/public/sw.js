@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lancaensaio-v2';
+const CACHE_NAME = 'lancaensaio-v3';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',

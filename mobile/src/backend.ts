@@ -5,12 +5,32 @@ import { CITY_GROUPS_FIXED } from './constants/cidades';
 import { formatDeviceTimestamp } from './utils/date';
 import { getCustomCities } from './session';
 
-const API_URL = (process.env.EXPO_PUBLIC_API_URL || '').trim();
+export const DEFAULT_GAS_URL =
+  'https://script.google.com/macros/s/AKfycbztvsKDAgCyppZXdFCSCZdkJM1glJ9wTENXMfIU70sk4aVKPKiC6oZFj7r3T6bjrsdP/exec';
+
+const API_URL = (process.env.EXPO_PUBLIC_API_URL || DEFAULT_GAS_URL).trim();
 const DEMO_FLAG = (process.env.EXPO_PUBLIC_DEMO || '').trim().toLowerCase() === 'true';
 
-// Modo demo ativo quando não há backend configurado (ex.: Vercel) ou flag explícita.
-export const isDemo = (): boolean => !API_URL || DEMO_FLAG;
+// Modo demo ativo apenas se DEMO_FLAG estiver explicitamente ativa
+export const isDemo = (): boolean => DEMO_FLAG;
 export const getApiUrl = (): string => API_URL;
+
+export async function testarConexaoPlanilha(): Promise<{ sucesso: boolean; mensagem: string }> {
+  try {
+    const resp = await fetch(`${API_URL}?action=config`);
+    const data = await resp.json();
+    if (data?.sucesso) {
+      return {
+        sucesso: true,
+        mensagem: `Conectado com sucesso! ${data.cidades?.length || 0} cidades e ${Object.keys(data.instrumentos || {}).length} famílias de instrumentos sincronizadas.`,
+      };
+    }
+    return { sucesso: false, mensagem: data?.erro || 'Resposta inesperada da planilha.' };
+  } catch (err: unknown) {
+    const msg = (err as Error)?.message || 'Erro de conexão';
+    return { sucesso: false, mensagem: `Falha ao conectar: ${msg}` };
+  }
+}
 
 export type ConfigData = {
   instrumentos: Record<string, string[]>;

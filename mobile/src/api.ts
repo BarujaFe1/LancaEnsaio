@@ -1,15 +1,11 @@
 // mobile/src/api.ts
 import axios from 'axios';
 
-const BASE_URL = (process.env.EXPO_PUBLIC_API_URL || '').trim();
-
-if (!BASE_URL && typeof __DEV__ !== 'undefined' && __DEV__) {
-  console.warn(
-    '⚠️ EXPO_PUBLIC_API_URL não definido. Crie mobile/.env (Expo Go) e configure no EAS (APK).'
-  );
-}
+const DEFAULT_GAS_URL =
+  'https://script.google.com/macros/s/AKfycbztvsKDAgCyppZXdFCSCZdkJM1glJ9wTENXMfIU70sk4aVKPKiC6oZFj7r3T6bjrsdP/exec';
+const BASE_URL = (process.env.EXPO_PUBLIC_API_URL || DEFAULT_GAS_URL).trim();
 
 export const api = axios.create({
-  baseURL: BASE_URL || 'https://SEU-PROJECT-REF.supabase.co/functions/v1/api',
+  baseURL: BASE_URL,
   timeout: 15000,
 });

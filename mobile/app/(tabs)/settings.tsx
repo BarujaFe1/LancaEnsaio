@@ -8,6 +8,8 @@ import {
   View,
   ScrollView,
   Platform,
+  Linking,
+  ActivityIndicator,
 } from 'react-native';
 import {
   getPrefs,
@@ -18,13 +20,15 @@ import {
   UserPrefs,
 } from '../../src/session';
 import { api } from '../../src/api';
-import { isDemo, getApiUrl } from '../../src/backend';
+import { isDemo, getApiUrl, testarConexaoPlanilha } from '../../src/backend';
 import { notify } from '../../src/utils/notify';
 
 export default function SettingsScreen() {
   const [prefs, setPrefs] = useState<UserPrefs>({ nomeLancador: '', tipoSelecionado: null });
   const [nome, setNome] = useState('');
   const [customCities, setCustomCities] = useState<string[]>([]);
+  const [testando, setTestando] = useState(false);
+  const [msgTeste, setMsgTeste] = useState<string | null>(null);
 
   const carregarDados = async () => {
     const p = await getPrefs();
@@ -68,6 +72,32 @@ export default function SettingsScreen() {
         { text: 'Sim, limpar', style: 'destructive', onPress: async () => await clearPrefs() },
       ]
     );
+  };
+
+  const handleTestarConexao = async () => {
+    setTestando(true);
+    setMsgTeste(null);
+    try {
+      const res = await testarConexaoPlanilha();
+      setMsgTeste(res.mensagem);
+      notify(res.sucesso ? 'Conexão OK' : 'Aviso', res.mensagem);
+    } catch (err: unknown) {
+      const msg = (err as Error)?.message || 'Falha ao testar conexão';
+      setMsgTeste(`Erro: ${msg}`);
+      notify('Erro', msg);
+    } finally {
+      setTestando(false);
+    }
+  };
+
+  const handleAbrirPlanilha = () => {
+    const url =
+      'https://docs.google.com/spreadsheets/d/1VNIxSLvhXmXb-vsHJ2DH_ejeO2T8Zqxks1ZfxQGrfkI/edit?gid=1290079576#gid=1290079576';
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } else {
+      Linking.openURL(url);
+    }
   };
 
   return (
@@ -126,8 +156,40 @@ export default function SettingsScreen() {
         )}
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Infraestrutura</Text>
-          <Text style={styles.label}>Endpoint da API</Text>
+          <Text style={styles.sectionTitle}>Integração com a Planilha</Text>
+          <View style={styles.sheetCard}>
+            <View style={styles.sheetHeaderRow}>
+              <View style={styles.sheetBadgeContainer}>
+                <Text style={styles.sheetStatusBadge}>🟢 CONECTADO</Text>
+              </View>
+              <Text style={styles.sheetRegion}>Ensaio Regional Jardinópolis</Text>
+            </View>
+            <Text style={styles.sheetSub}>
+              Os lançamentos são gravados em tempo real na aba Dados Geral e totalizados na aba oficial do Ensaio.
+            </Text>
+            <TouchableOpacity style={styles.sheetLinkBtn} onPress={handleAbrirPlanilha} activeOpacity={0.8}>
+              <Text style={styles.sheetLinkBtnText}>📊 Abrir Planilha Google ↗</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.testBtn, testando && styles.testBtnDisabled]}
+              onPress={handleTestarConexao}
+              disabled={testando}
+              activeOpacity={0.8}
+            >
+              {testando ? (
+                <ActivityIndicator size="small" color="#0F1115" />
+              ) : (
+                <Text style={styles.testBtnText}>⚡ Testar Conexão com a Planilha</Text>
+              )}
+            </TouchableOpacity>
+            {msgTeste && (
+              <View style={styles.testResultBox}>
+                <Text style={styles.testResultText}>{msgTeste}</Text>
+              </View>
+            )}
+          </View>
+
+          <Text style={[styles.label, { marginTop: 16 }]}>Endpoint Ativo</Text>
           <View style={styles.infoBox}>
             <Text style={styles.infoText}>
               {isDemo() ? 'Modo Demo (sem backend) — dados simulados' : getApiUrl() || api.defaults.baseURL}
@@ -222,5 +284,87 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   dangerButtonText: { color: '#FF453A', fontWeight: '800' },
+  sheetCard: {
+    backgroundColor: '#161922',
+    borderRadius: 14,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(52, 199, 89, 0.3)',
+    marginBottom: 8,
+  },
+  sheetHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 8,
+    flexWrap: 'wrap',
+  },
+  sheetBadgeContainer: {
+    backgroundColor: 'rgba(52, 199, 89, 0.15)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(52, 199, 89, 0.4)',
+  },
+  sheetStatusBadge: {
+    color: '#34C759',
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 0.5,
+  },
+  sheetRegion: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  sheetSub: {
+    color: '#9CA3AF',
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 14,
+  },
+  sheetLinkBtn: {
+    backgroundColor: '#232732',
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  sheetLinkBtnText: {
+    color: '#34C759',
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  testBtn: {
+    backgroundColor: '#34C759',
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  testBtnDisabled: {
+    opacity: 0.6,
+  },
+  testBtnText: {
+    color: '#0F1115',
+    fontWeight: '900',
+    fontSize: 14,
+  },
+  testResultBox: {
+    marginTop: 10,
+    padding: 10,
+    borderRadius: 8,
+    backgroundColor: 'rgba(52, 199, 89, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(52, 199, 89, 0.25)',
+  },
+  testResultText: {
+    color: '#E5E7EB',
+    fontSize: 12,
+    lineHeight: 16,
+  },
   footer: { textAlign: 'center', color: '#4B5563', marginTop: 40, fontSize: 12 },
 });
