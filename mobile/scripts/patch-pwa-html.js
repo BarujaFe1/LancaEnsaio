@@ -52,6 +52,16 @@ const pwaHead = `
         window.addEventListener('load', function() {
           navigator.serviceWorker.register('/sw.js').then(function(reg) {
             console.log('PWA ServiceWorker registered with scope:', reg.scope);
+            reg.addEventListener('updatefound', function() {
+              var newWorker = reg.installing;
+              if (newWorker) {
+                newWorker.addEventListener('statechange', function() {
+                  if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                    window.location.reload();
+                  }
+                });
+              }
+            });
           }).catch(function(err) {
             console.warn('PWA ServiceWorker registration failed:', err);
           });

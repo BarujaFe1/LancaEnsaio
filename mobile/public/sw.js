@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lancaensaio-v3';
+const CACHE_NAME = 'lancaensaio-v4';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
@@ -34,6 +34,24 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || event.request.url.includes('script.google.com') || event.request.url.includes('supabase.co')) {
     return;
   }
+
+  // Navegações de página (HTML): Network-First para garantir que novas versões carreguem na hora
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request).then((res) => res || caches.match('/')))
+    );
+    return;
+  }
+
+  // Demais assets estáticos com hash: Cache com revalidação
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
@@ -44,11 +62,7 @@ self.addEventListener('fetch', (event) => {
         }).catch(() => {});
         return cachedResponse;
       }
-      return fetch(event.request).catch(() => {
-        if (event.request.mode === 'navigate') {
-          return caches.match('/');
-        }
-      });
+      return fetch(event.request);
     })
   );
 });
