@@ -35,6 +35,24 @@ function doGet(e) {
     if (r[7] && String(r[7]).trim()) cidadesComAcento.push(String(r[7]).trim());
   }
   
+  var popularidade = {};
+  var sheetDados = ss.getSheetByName('Dados Geral');
+  if (sheetDados) {
+    var lastRowDados = sheetDados.getLastRow();
+    if (lastRowDados > 1) {
+      var rowsToScan = Math.min(lastRowDados - 1, 2500);
+      var startRow = lastRowDados - rowsToScan + 1;
+      var cidadesLancadas = sheetDados.getRange(startRow, 5, rowsToScan, 1).getValues();
+      for (var c = 0; c < cidadesLancadas.length; c++) {
+        var cid = cidadesLancadas[c][0];
+        if (cid && String(cid).trim()) {
+          var nomeCid = String(cid).trim();
+          popularidade[nomeCid] = (popularidade[nomeCid] || 0) + 1;
+        }
+      }
+    }
+  }
+
   return jsonResponse({
     sucesso: true,
     instrumentos: {
@@ -45,7 +63,8 @@ function doGet(e) {
     },
     cidades: dedupe(cidadesComAcento.length ? cidadesComAcento : cidadesSemAcento),
     ministerios: dedupe(ministerios),
-    cargosMusicais: dedupe(cargosMusicais)
+    cargosMusicais: dedupe(cargosMusicais),
+    popularidade: popularidade
   });
 }
 

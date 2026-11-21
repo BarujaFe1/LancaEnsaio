@@ -28,7 +28,7 @@ import {
   type QueueStatus,
 } from '../../src/queue';
 import { AppPicker } from '../../src/components/AppPicker';
-import { getPrefs, savePrefs, addCustomCity, type UserPrefs } from '../../src/session';
+import { getPrefs, savePrefs, addCustomCity, recordCityUsage, type UserPrefs } from '../../src/session';
 import { notify } from '../../src/utils/notify';
 
 export default function LaunchScreen() {
@@ -141,7 +141,7 @@ export default function LaunchScreen() {
     if (modoOutraCidade && novaCidadeTexto.trim()) {
       addCustomCity(novaCidadeTexto.trim());
       registrarNovaCidade(novaCidadeTexto.trim());
-      getConfig(false).then((cfg) => setConfig(cfg));
+      setModoOutraCidade(false);
     }
 
     const isIrmaos = prefs.tipoSelecionado === 'IRMAOS';
@@ -194,6 +194,11 @@ export default function LaunchScreen() {
     // 4. Enfileira de forma atômica e persistente (salva no dispositivo e despacha em lote/background)
     enfileirarLancamento(novoId, payload).catch((err) => {
       console.error('Erro ao enfileirar lançamento:', err);
+    });
+
+    // 5. Contabiliza frequência de uso da cidade para ordenar por popularidade
+    recordCityUsage(cidadeFinal).then(() => {
+      getConfig(false).then((cfg) => setConfig(cfg));
     });
   };
 

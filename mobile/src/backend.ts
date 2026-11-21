@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from './api';
 import { CITY_GROUPS_FIXED } from './constants/cidades';
 import { formatDeviceTimestamp } from './utils/date';
-import { getCustomCities } from './session';
+import { getCustomCities, getCityPopularity } from './session';
 
 export const DEFAULT_GAS_URL =
   'https://script.google.com/macros/s/AKfycbztvsKDAgCyppZXdFCSCZdkJM1glJ9wTENXMfIU70sk4aVKPKiC6oZFj7r3T6bjrsdP/exec';
@@ -37,6 +37,7 @@ export type ConfigData = {
   cidades: string[];
   ministerios: string[];
   cargosMusicais: string[];
+  popularidade?: Record<string, number>;
 };
 
 export type RegistroPayload = {
@@ -123,6 +124,7 @@ let cachedConfig: ConfigData = {
   instrumentos: DEMO_INSTRUMENTOS,
   ministerios: DEMO_MINISTERIOS,
   cargosMusicais: DEMO_CARGOS,
+  popularidade: {},
 };
 
 let configFetchPromise: Promise<ConfigData> | null = null;
@@ -160,6 +162,7 @@ async function syncConfigFromRemote(): Promise<ConfigData> {
           instrumentos: data.instrumentos || DEMO_INSTRUMENTOS,
           ministerios: data.ministerios?.length ? data.ministerios : DEMO_MINISTERIOS,
           cargosMusicais: data.cargosMusicais?.length ? data.cargosMusicais : DEMO_CARGOS,
+          popularidade: data.popularidade || {},
         };
         notifyConfigListeners();
         return cachedConfig;
@@ -171,7 +174,10 @@ async function syncConfigFromRemote(): Promise<ConfigData> {
     try {
       const res = await api.get('/config');
       if (res?.data) {
-        cachedConfig = res.data;
+        cachedConfig = {
+          ...res.data,
+          popularidade: res.data.popularidade || {},
+        };
         notifyConfigListeners();
         return cachedConfig;
       }
@@ -191,26 +197,60 @@ export function toAsciiJson(obj: unknown): string {
 async function mergeCustomCities(base: ConfigData): Promise<ConfigData> {
   try {
     const custom = await getCustomCities();
-    if (custom && custom.length > 0) {
-      const allCities = [...custom, ...base.cidades];
-      const seen = new Set<string>();
-      const deduped: string[] = [];
-      for (const c of allCities) {
-        const trimmed = (c || '').trim();
-        if (trimmed && !seen.has(trimmed.toLowerCase())) {
-          seen.add(trimmed.toLowerCase());
-          deduped.push(trimmed);
-        }
+    const localPopularity = await getCityPopularity();
+
+    // Combina popularidade remota com contagem local
+    const popularityMap: Record<string, number> = { ...(base.popularidade || {}) };
+    for (const [c, count] of Object.entries(localPopularity)) {
+      const matchedKey = Object.keys(popularityMap).find(
+        (k) => k.toLowerCase() === c.toLowerCase()
+      );
+      if (matchedKey) {
+        popularityMap[matchedKey] = (popularityMap[matchedKey] || 0) + count;
+      } else {
+        popularityMap[c] = count;
       }
-      return {
-        ...base,
-        cidades: deduped,
-      };
     }
+
+    // Cidades base primeiro; cidades novas/customizadas ao FINAL da lista
+    const allCities = [...base.cidades, ...(custom || [])];
+    const seen = new Set<string>();
+    const deduped: string[] = [];
+    for (const c of allCities) {
+      const trimmed = (c || '').trim();
+      if (trimmed && !seen.has(trimmed.toLowerCase())) {
+        seen.add(trimmed.toLowerCase());
+        deduped.push(trimmed);
+      }
+    }
+
+    // Ordenação estável por popularidade:
+    // Cidades mais populares (contagem > 0) sobem para o topo.
+    // Cidades com contagem 0 (incluindo cidades recém-adicionadas) mantêm sua posição relativa no final da lista!
+    const indexed = deduped.map((cidade, index) => {
+      const matchedKey = Object.keys(popularityMap).find(
+        (k) => k.toLowerCase() === cidade.toLowerCase()
+      );
+      const count = matchedKey ? (popularityMap[matchedKey] || 0) : 0;
+      return { cidade, index, count };
+    });
+
+    indexed.sort((a, b) => {
+      if (b.count !== a.count) {
+        return b.count - a.count; // Decrescente por popularidade
+      }
+      return a.index - b.index; // Ordem estável
+    });
+
+    return {
+      ...base,
+      cidades: indexed.map((item) => item.cidade),
+      popularidade: popularityMap,
+    };
   } catch {
-    // Fallback para as cidades base
+    // Fallback para cidades base
+    return base;
   }
-  return base;
 }
 
 export async function getConfig(forceRefresh = false): Promise<ConfigData> {
