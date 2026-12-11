@@ -36,6 +36,7 @@ export const CITY_GROUPS_FIXED: CityGroup[] = [
   {
     title: 'Demais cidades',
     items: [
+      'Aguaí',
       'Altinópolis',
       'Aramina',
       'Araraquara',
@@ -57,6 +58,7 @@ export const CITY_GROUPS_FIXED: CityGroup[] = [
       'Descalvado',
       'Dobrada',
       'Dumont',
+      'Espírito Santo do Pinhal',
       'Fernando Prestes',
       'Franca',
       'Guaíra',
@@ -66,6 +68,7 @@ export const CITY_GROUPS_FIXED: CityGroup[] = [
       'Guatapará',
       'Igarapava',
       'Ipuã',
+      'Itapira',
       'Itirapuã',
       'Ituverava',
       'Jaborandi',
@@ -75,6 +78,8 @@ export const CITY_GROUPS_FIXED: CityGroup[] = [
       'Luís Antônio',
       'Miguelópolis',
       'Minas Gerais',
+      'Mogi Guaçu',
+      'Mogi Mirim',
       'Monte Alto',
       'Monte Azul Paulista',
       'Morro Agudo',
@@ -120,6 +125,7 @@ export const CITY_GROUPS_FIXED: CityGroup[] = [
       'Taquaral',
       'Taquaritinga',
       'Terra Roxa',
+      'Vargem Grande do Sul',
       'Viradouro',
       'Vista Alegre do Alto'
     ]
