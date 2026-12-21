@@ -162,7 +162,7 @@ export default function SettingsScreen() {
               <View style={styles.sheetBadgeContainer}>
                 <Text style={styles.sheetStatusBadge}>🟢 CONECTADO</Text>
               </View>
-              <Text style={styles.sheetRegion}>Ensaio Regional Tapiratiba</Text>
+              <Text style={styles.sheetRegion}>Ensaio Regional Passos</Text>
             </View>
             <Text style={styles.sheetSub}>
               Os lançamentos são gravados em tempo real na aba Dados Geral e totalizados na aba oficial do Ensaio.
